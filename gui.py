@@ -57,7 +57,9 @@ class StoryboardWindow(QMainWindow):
         # Button Connections
         self.openButton.clicked.connect(self.openImage)
         self.fitButton.clicked.connect(self.fitImage)
-
+        self.detectButton.clicked.connect(self.detectPanels)
+        self.exportButton.clicked.connect(self.exportPanels)
+        
         # Top Button Bar
         buttonLayout = QHBoxLayout()
         buttonLayout.addWidget(self.openButton)
@@ -136,3 +138,29 @@ class StoryboardWindow(QMainWindow):
             self.pixmapItem,
             Qt.AspectRatioMode.KeepAspectRatio
         )   
+    def showGrid(self):
+
+        if self.pixmapItem is None:
+            return
+
+        if not hasattr(self, "grid"):
+            from grid import StoryboardGrid
+            self.grid = StoryboardGrid()
+
+        rect = self.pixmapItem.boundingRect()
+
+        self.grid.draw(
+            self.scene,
+            rect.width(),
+            rect.height()
+        )
+
+        self.status.showMessage("Grid Generated")
+
+    def detectPanels(self):
+        self.showGrid()
+
+    def exportPanels(self):
+        self.status.showMessage(
+            "Export coming soon..."
+        )        
