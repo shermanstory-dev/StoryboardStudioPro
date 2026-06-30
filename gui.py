@@ -1,70 +1,71 @@
+"""
+Storyboard Studio Pro
+Main Window
+"""
+
 from PyQt6.QtWidgets import (
     QMainWindow,
-    QLabel,
-    QPushButton,
-    QFileDialog,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
-    QGraphicsView,
+    QPushButton,
+    QFileDialog,
     QGraphicsScene,
     QStatusBar,
 )
-from PyQt6.QtGui import QPixmap
+
+from PyQt6.QtGui import (
+    QAction,
+    QPixmap,
+)
+
 from PyQt6.QtCore import Qt
 
-
-class ImageView(QGraphicsView):
-    def __init__(self, scene):
-        super().__init__(scene)
-
-        self.zoom = 1.0
-
-        self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
-
-        self.setTransformationAnchor(
-            QGraphicsView.ViewportAnchor.AnchorUnderMouse
-        )
-
-        self.setResizeAnchor(
-            QGraphicsView.ViewportAnchor.AnchorUnderMouse
-        )
-
-    def wheelEvent(self, event):
-        if event.angleDelta().y() > 0:
-            factor = 1.15
-            self.zoom *= factor
-        else:
-            factor = 0.87
-            self.zoom *= factor
-
-        self.scale(factor, factor)
+from image_view import ImageView
 
 
 class StoryboardWindow(QMainWindow):
+
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle("Storyboard Cropper Pro")
-        self.resize(1400, 900)
+        self.currentImage = None
+        self.pixmapItem = None
 
+        self.setWindowTitle("Storyboard Studio Pro")
+        self.resize(1600, 900)
+
+        self.buildUI()
+
+    def buildUI(self):
+
+        # Graphics Scene
         self.scene = QGraphicsScene()
-        self.view = QGraphicsView(self.scene)
 
+        # Custom Image Viewer
+        self.view = ImageView(self.scene)
+
+        # Buttons
         self.openButton = QPushButton("Open Storyboard")
+        self.fitButton = QPushButton("Fit Image")
         self.detectButton = QPushButton("Detect Panels")
         self.exportButton = QPushButton("Export")
 
         self.detectButton.setEnabled(False)
         self.exportButton.setEnabled(False)
 
+        # Button Connections
         self.openButton.clicked.connect(self.openImage)
+        self.fitButton.clicked.connect(self.fitImage)
 
+        # Top Button Bar
         buttonLayout = QHBoxLayout()
         buttonLayout.addWidget(self.openButton)
+        buttonLayout.addWidget(self.fitButton)
         buttonLayout.addWidget(self.detectButton)
         buttonLayout.addWidget(self.exportButton)
 
+        # Main Layout
         layout = QVBoxLayout()
         layout.addLayout(buttonLayout)
         layout.addWidget(self.view)
@@ -74,12 +75,30 @@ class StoryboardWindow(QMainWindow):
 
         self.setCentralWidget(container)
 
+        # Status Bar
         self.status = QStatusBar()
         self.setStatusBar(self.status)
+        self.status.showMessage("Ready")
 
-        self.pixmapItem = None
+        # Build Menus
+        self.createMenus()
+
+    def createMenus(self):
+
+        fileMenu = self.menuBar().addMenu("&File")
+
+        openAction = QAction("Open Storyboard", self)
+        openAction.triggered.connect(self.openImage)
+        fileMenu.addAction(openAction)
+
+        fileMenu.addSeparator()
+
+        exitAction = QAction("Exit", self)
+        exitAction.triggered.connect(self.close)
+        fileMenu.addAction(exitAction)
 
     def openImage(self):
+
         filename, _ = QFileDialog.getOpenFileName(
             self,
             "Open Storyboard",
@@ -90,18 +109,30 @@ class StoryboardWindow(QMainWindow):
         if not filename:
             return
 
+        self.currentImage = filename
+
         self.scene.clear()
 
-        pix = QPixmap(filename)
+        pixmap = QPixmap(filename)
 
-        self.pixmapItem = self.scene.addPixmap(pix)
+        self.pixmapItem = self.scene.addPixmap(pixmap)
 
-        self.view.fitInView(
-            self.pixmapItem,
-            Qt.AspectRatioMode.KeepAspectRatio
-        )
+        self.fitImage()
 
         self.detectButton.setEnabled(True)
         self.exportButton.setEnabled(True)
 
-        self.status.showMessage(filename)     
+        self.status.showMessage(f"Loaded: {filename}")
+
+    def fitImage(self):
+
+        if self.pixmapItem is None:
+            return
+
+        self.view.resetTransform()
+        self.view.zoom = 1.0
+
+        self.view.fitInView(
+            self.pixmapItem,
+            Qt.AspectRatioMode.KeepAspectRatio
+        )   
